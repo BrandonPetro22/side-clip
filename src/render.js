@@ -1,4 +1,4 @@
-/* Side Clip - turns a saved clip into something you can print or save as PDF.
+/* SideClip - turns a saved clip into something you can print or save as PDF.
    Everything happens locally. Nothing is uploaded.
    The clip's HTML is scrubbed down to a safe allow-list before it is shown. */
 
@@ -205,7 +205,7 @@
     var t = String(p.text || "").trim().split("\n")[0];
     t = t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (t.length > 60) t = t.slice(0, 60);
-    return t ? "Side Clip — " + t : "Side Clip clip";
+    return t ? "SideClip — " + t : "SideClip clip";
   }
 
   /* ---------- boot ---------- */
@@ -229,7 +229,7 @@
       payload = store.cb_print || null;
       if (!payload) {
         contentEl.appendChild(
-          plainBlock("Nothing to print. Open a clip from the Side Clip panel and press PDF.")
+          plainBlock("Nothing to print. Open a clip from the SideClip panel and press PDF.")
         );
         return;
       }

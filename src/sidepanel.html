@@ -7,11 +7,17 @@
   <body>
     <header>
       <img src="icons/icon48.png" alt="" />
-      <div class="title">Side Clip</div>
+      <div class="title">SideClip</div>
       <button id="settingsBtn" class="icon" title="Settings">&#9881;</button>
     </header>
 
     <div id="settings" class="panel hidden">
+      <label>Appearance</label>
+      <select id="themeSelect">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="system">Match my computer</option>
+      </select>
       <label>Search engine</label>
       <select id="enginePreset">
         <option value="https://www.perplexity.ai/search?q=%s">Perplexity</option>
@@ -22,7 +28,7 @@
         <option value="https://www.amazon.com/s?k=%s">Amazon</option>
         <option value="custom">Custom…</option>
       </select>
-      <input id="engineCustom" class="hidden" placeholder="https://duckduckgo.com/?q=%s" />
+      <input id="engineCustom" class="hidden" placeholder="https://example.com/search?q=%s" />
       <div class="row">
         <label class="check"><input type="checkbox" id="filterSecrets" /> Skip card numbers &amp; seed phrases</label>
       </div>
@@ -43,41 +49,36 @@
 
     <div class="toolbar">
       <input id="search" placeholder="Filter clips…" />
-      <button id="saveSelection" class="primary" title="Save the current page selection">Save selection</button>
-      <button id="regionSnip" class="secondary" title="Arm a one-shot region snip on the page">Region snip</button>
-      <button id="sendTo" class="send" title="Send the selected (or newest) clip: email, Gmail, WhatsApp, X, PDF, QR and more">Send to</button>
       <button id="clearAll" class="danger">Clear</button>
     </div>
 
-    <div id="nowCard" class="nowCard hidden" title="Scan with your phone camera">
-      <canvas id="homeQr" width="176" height="176"></canvas>
-      <div class="nowInfo">
-        <div class="nowLabel"><span>&#9638;</span> Scan to your phone · <span id="nowWhich">newest clip</span></div>
-        <div id="nowText" class="nowText"></div>
-        <div id="nowNote" class="nowNote"></div>
-      </div>
-    </div>
-
     <div id="reloadNote" class="reloadNote hidden">
-      <span>This tab was open before Side Clip started, so copies here aren't caught yet.</span>
+      <span>This tab was open before SideClip started, so copies here aren't caught yet.</span>
       <button id="reloadTab" class="primary">Reload tab</button>
     </div>
 
     <div id="status" class="hint"></div>
-    <ul id="list"></ul>
-    <div class="version">Side Clip 3.6.2 · everything stays on this device</div>
 
-    <!-- share sheet -->
-    <div id="shareWrap" class="sheetWrap hidden">
-      <div class="sheet">
+    <main id="scroll">
+      <!-- Share options for the newest (or picked) clip, always visible -->
+      <section id="sendPanel" class="sheet inline hidden">
         <div class="sheetHead">
-          <div class="sheetTitle">Send this <span id="shareKind">clip</span></div>
-          <button id="shareClose" class="icon" title="Close">&#10005;</button>
+          <div class="sheetTitle">Share this <span id="shareKind">clip</span></div>
+          <span id="shareWhich" class="whichTag">Newest clip</span>
         </div>
 
         <div id="sharePreview" class="sharePreview"></div>
 
         <button id="shareNative" class="wide primary">Open my computer's share menu</button>
+
+        <div class="sheetLabel">Scan to your phone</div>
+        <div class="qrBox qrRow">
+          <canvas id="qr" width="220" height="220"></canvas>
+          <div class="qrSide">
+            <div id="qrNote" class="hint"></div>
+            <button id="qrSave">Save QR as image</button>
+          </div>
+        </div>
 
         <div class="sheetLabel">Send it</div>
         <div id="shareSend" class="grid"></div>
@@ -88,16 +89,14 @@
         <div class="sheetLabel">Keep it</div>
         <div id="shareSave" class="grid"></div>
 
-        <div class="sheetLabel">Scan to your phone</div>
-        <div class="qrBox">
-          <canvas id="qr" width="220" height="220"></canvas>
-          <div id="qrNote" class="hint"></div>
-          <button id="qrSave">Save QR as image</button>
-        </div>
-
         <div id="shareMsg" class="hint"></div>
-      </div>
-    </div>
+      </section>
+
+      <div id="listLabel" class="sheetLabel listLabel">Your clips · tap one to share it</div>
+      <ul id="list"></ul>
+    </main>
+
+    <div class="version">SideClip 3.6.3 · everything stays on this device</div>
 
     <script src="qr.js"></script>
     <script src="sidepanel.js"></script>

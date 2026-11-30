@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.6.3 — Built on the live SideClip 3.6, share options up front
+
+Based on the Chrome Web Store build **3.6** (SideClip branding, icons, colors, and styling unchanged). Supersedes the 3.6.1/3.6.2 builds in this repo, which used a different visual identity.
+
+### Fixed
+- **Copies not appearing automatically.** Tabs that were already open when SideClip was installed or auto-updated had no working listener, so copies there were lost until a reload, and the old load guard blocked a fresh copy of the script from starting. The newest content script now takes over from a stale one; the panel checks the current tab, restarts capture when Chrome allows, and otherwise shows a one-click **Reload tab** notice.
+- **Site "Copy" buttons** (`navigator.clipboard.writeText`) are captured via a small page-world helper (`clipboard-hook.js`), only right after a user click/keypress, and still pass the card-number / seed-phrase filter.
+- Sites that rewrite copied text now save the text that actually went to the clipboard; copy listeners run at window capture phase; `about:blank`/`srcdoc` frames covered.
+
+### Changed
+- **Removed "Import copied text"** and the optional `clipboardRead` permission.
+- The **Share** sheet is no longer a pop-up: its exact card layout (share-menu button, Send it / Post it / Keep it, Scan to your phone) is always shown at the top of the panel for the newest clip. Tap a clip (or its **Send to** button) to show that clip instead; a new copy switches back to the newest.
+- QR code moved up, right under the share-menu button, so it's visible as soon as the panel opens.
+
+### Permissions
+- Removed: optional `clipboardRead`. Nothing added (no `host_permissions`).
+
 ## 3.6.2 — Automatic copy capture fix, Send to, home-screen QR
 
 ### Fixed

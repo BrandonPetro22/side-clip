@@ -1,43 +1,37 @@
-# Side Clip
+# SideClip
 
-A Chrome extension (Manifest V3) that keeps clipboard history in a private side panel. Copies and cuts are saved automatically. You can also save selections and optional region snips, search them, paste them back, send them anywhere in one click, and turn clips into a PDF.
+A Chrome extension (Manifest V3) that keeps clipboard history in a private side panel. Copies and cuts are saved automatically. Every way to send your newest clip (share menu, email, chat, social, file, PDF, and a QR code for your phone) is right at the top of the panel. You can also search clips, paste them back, and turn them into a PDF.
 
-**Privacy:** History stays on this device. There is no Side Clip account, no Side Clip server, and no analytics. Optional filtering can skip card numbers and seed phrases. Region-snip images stay in local storage on the computer.
+**Privacy:** History stays on this device. There is no SideClip account, no SideClip server, and no analytics. Optional filtering can skip card numbers and seed phrases.
 
-Side Clip was previously named CopyBuddy. Version **3.6.2** is the current source in this repo. It is not claimed here as a live Chrome Web Store listing.
+Version **3.6.3** is the current source (built on the live Chrome Web Store 3.6 package) in this repo. It is not claimed here as a live Chrome Web Store listing.
 
 ## Features
 
-- **Automatic capture** — copies and cuts on normal websites are saved as you go, including text from a site's own **Copy** button. Tabs that were open before install/update need one reload (the panel offers a **Reload tab** button)
-- **Save selection** — highlight text on a page and save it (button or right-click)
-- **Region snip** — a one-shot lasso (right-click **Snip region to Side Clip**, the side panel button, or Alt+drag). Saves text in the region when it can, plus a local image of that area
-- **Send to** — a **Send to** button on every clip (and at the top for the newest/selected clip) opens all the send and save options at once, and each clip has quick icons for Copy, Email, Gmail, PDF, QR, X, WhatsApp, and Search
-- **Scan to your phone** — a QR code for the newest (or clicked) clip is always visible at the top of the panel and updates live
+- **Automatic capture** — copies and cuts on normal websites are saved as you go, including text from a site's own **Copy** button. Tabs open before install/update need one reload (the panel offers a **Reload tab** button)
+- **Share options up front** — the top of the panel always shows the newest (or tapped) clip with the share-menu button, Send it / Post it / Keep it cards, and a **Scan to your phone** QR code; no pop-up
+- **Save selection** — right-click selected text to save it
 - **Search and paste** — filter history and paste a clip back into the page
-- **Archive** — older clips move aside and expire after a week
-- **Share and PDF** — system share menu, email/chat/social, `.txt` / `.html` download, or a print-ready PDF view
+- **Archive** — older clips move aside, sorted by type, and expire after a week
+- **PDF** — print-ready PDF view, plus `.txt` / `.html` download
+- Dark, light, or system appearance
 - Shortcut: **Alt+Shift+C** opens the side panel
 
 ## Screenshots
 
-![Side panel](store-assets/screenshot-1.png)
+![SideClip 3.6.3 side panel](docs/sideclip-3.6.3-main.png)
 
-![Saving a selection](store-assets/screenshot-2.png)
-
-![Search and paste](store-assets/screenshot-3.png)
-
-![Region snip](store-assets/screenshot-4.png)
-
-![PDF / share](store-assets/screenshot-5.png)
+![Tapping a clip shows its share options](docs/sideclip-3.6.3-picked-clip.png)
 
 ## Folder layout
 
-- `src/` — extension source (load this folder unpacked in Chrome). This is version 3.6.2
+- `src/` — extension source (load this folder unpacked in Chrome). This is version 3.6.3
 - `privacy-site/index.html` — privacy policy page, ready to host
 - `PRIVACY_POLICY.md` — the same policy in Markdown
 - `STORE_LISTING.md` — short and long Chrome Web Store descriptions
-- `CHANGELOG.md` — 3.6.0 rebrand, 3.6.1 region snip, 3.6.2 capture fix and Send to
-- `store-assets/` — screenshots and icons
+- `CHANGELOG.md` — 3.6.0 rebrand, 3.6.1 region snip, 3.6.2 capture fix, 3.6.3 live-3.6-based share-up-front UI
+- `docs/` — current 3.6.3 screenshots
+- `store-assets/` — older store images from the 3.6.1 build (different visual identity; not used by 3.6.3)
 
 `src/qr.js` is a small offline QR generator I wrote for the extension. It does not use the network.
 
@@ -49,4 +43,4 @@ Side Clip was previously named CopyBuddy. Version **3.6.2** is the current sourc
 
 ## How I do this
 
-The extension opens a Chrome side panel and stores clips in `chrome.storage.local`, which is just storage on your computer. A content script on each page listens for copy and cut events and sends the copied text to the background worker, which filters out card numbers and seed phrases and saves it. A tiny page-world helper (`clipboard-hook.js`) notices when a site's own Copy button writes text to the clipboard, so those copies are saved too. The side panel listens for storage changes, so new clips (and the QR code) appear instantly. A content script can also grab the current selection or help with a region snip. The snip is opt-in (you start it on purpose) so normal clicking and dragging still work. PDF export opens a print-ready view of the clip you picked. Nothing is uploaded unless you yourself share, search, or download it.
+The extension opens a Chrome side panel and stores clips in `chrome.storage.local`, which is just storage on your computer. A content script on each page listens for copy and cut events and sends the copied text to the background worker, which filters out card numbers and seed phrases and saves it. A tiny page-world helper (`clipboard-hook.js`) notices when a site's own Copy button writes text to the clipboard, so those copies are saved too. The side panel listens for storage changes, so new clips, their share options, and the QR code appear instantly. The snip is opt-in (you start it on purpose) so normal clicking and dragging still work. PDF export opens a print-ready view of the clip you picked. Nothing is uploaded unless you yourself share, search, or download it.

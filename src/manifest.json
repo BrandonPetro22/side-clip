@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Side Clip — Clipboard History & HTML to PDF",
-  "version": "3.6.2",
-  "description": "Clipboard history in a side panel: saves copies, selections & region snips; search, paste back, send, or save clips as PDF.",
+  "name": "SideClip — Clipboard History & HTML to PDF",
+  "version": "3.6.3",
+  "description": "Clipboard history in a side panel. Keeps what you copy, shows every way to send it, pastes it back, and saves any clip as a PDF.",
   "permissions": [
     "storage",
     "scripting",
@@ -21,7 +21,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Open Side Clip",
+    "default_title": "Open SideClip",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -62,7 +62,7 @@
       "suggested_key": {
         "default": "Alt+Shift+C"
       },
-      "description": "Open the Side Clip side panel"
+      "description": "Open the SideClip side panel"
     }
   }
 }

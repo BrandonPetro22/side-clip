@@ -1,8 +1,8 @@
-// Side Clip - page-world helper (runs in the page's own JS world).
+// SideClip - page-world helper (runs in the page's own JS world).
 // Many sites copy with a "Copy" button that calls navigator.clipboard.writeText()
-// instead of a normal Ctrl+C. That never fires a copy event, so Side Clip's
+// instead of a normal Ctrl+C. That never fires a copy event, so SideClip's
 // content script can't see it. This wraps writeText()/write() so the copied
-// plain text is also announced to Side Clip's content script on this page.
+// plain text is also announced to SideClip's content script on this page.
 // Nothing leaves the browser; the content script decides whether to save it
 // (privacy filter + user-activation check happen there and in the background).
 (function () {

@@ -1,4 +1,4 @@
-/* Side Clip - tiny offline QR code generator.
+/* SideClip - tiny offline QR code generator.
    Byte mode, error correction level M, versions 1-20.
    No network, no libraries. Produces a boolean matrix you can draw on a canvas.
    Exposes: window.CBQR.matrix(text) -> array of arrays of true/false */

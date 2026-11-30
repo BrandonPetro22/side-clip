@@ -1,13 +1,13 @@
-/* Side Clip - the Save as PDF view.
-   Screen: black shell with a white "sheet" so you see what you'll get.
+/* SideClip - the Save as PDF view.
+   Screen: dark shell with a white "sheet" so you see what you'll get.
    Print: only the sheet goes on the page. */
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #0a0a0a;
-  color: #eaeaea;
+  background: #18171a;
+  color: #e9e6ea;
   font: 15px/1.6 -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -20,15 +20,15 @@ body {
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 18px;
-  background: #0d0d0d;
-  border-bottom: 2px solid #ff0033;
+  background: #1c1b1f;
+  border-bottom: 1px solid #332f38;
 }
 
 .bar img { width: 26px; height: 26px; }
 
 .barTitle {
   font-weight: 700;
-  color: #39ff14;
+  color: #ff8f4a;
   letter-spacing: .2px;
 }
 
@@ -49,7 +49,7 @@ body {
 
 .bar button {
   background: #151515;
-  color: #eaeaea;
+  color: #e9e6ea;
   border: 1px solid #333;
   border-radius: 7px;
   padding: 7px 14px;
@@ -58,15 +58,15 @@ body {
   cursor: pointer;
 }
 
-.bar button:hover { border-color: #39ff14; color: #39ff14; }
+.bar button:hover { border-color: #ff8f4a; color: #ff8f4a; }
 
 .bar button.primary {
-  background: #39ff14;
-  border-color: #39ff14;
-  color: #04210a;
+  background: #ff8f4a;
+  border-color: #ff8f4a;
+  color: #2a1103;
 }
 
-.bar button.primary:hover { background: #52ff33; color: #04210a; }
+.bar button.primary:hover { background: #52ff33; color: #2a1103; }
 
 .paper {
   background: #fff;
