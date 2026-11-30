@@ -20,7 +20,7 @@ In `chrome.storage.local`:
 
 - Text from copy/cut on normal web pages while the extension is enabled.
 - Text you save with **Save selection**, or the right-click **Save selection to Side Clip** item.
-- Text imported with **From clipboard** (only if you grant optional clipboard permission when asked).
+- Text a website's own **Copy** button puts on your clipboard, right after you click it (the same text a normal copy would save).
 - Optional HTML formatting for clips (if you keep formatting enabled), capped in size, for PDF/export.
 - Pins, archive entries, and settings (search engine preference, filters, etc.).
 - **Region snips:** when you explicitly use **Snip region to Side Clip**, the side panel **Region snip** button, or **Alt+drag**, Side Clip may store (a) best-effort text from that region and (b) **a local image (compressed JPEG data URL) of the page area you outlined**. Images are size-capped. They are **not** uploaded to any Side Clip backend (there is none). Deleting a clip removes its image. Archive overflow may drop image payloads to protect storage quota.
@@ -52,12 +52,11 @@ Those destinations then handle data under their own policies. Side Clip receives
 - **scripting** — inject helpers on the active tab when needed for selection, paste, or snip.
 - **activeTab** — user-gesture access so a region snip can capture the **visible tab** you armed, then crop to your outline. Not background screenshots.
 - **alarms** — purge expired archive items.
-- **clipboardRead (optional)** — only when you press **From clipboard**.
-- A content script on web pages — to notice copy/cut, help paste, and run the **armed** snip overlay. It does not phone home.
+- Content scripts on web pages — to notice copy/cut (including a site's own Copy button), help paste, and run the **armed** snip overlay. They do not phone home.
 
 ## Your controls
 
-Delete clips, clear history/archive, decline optional clipboard permission, disable or uninstall the extension (uninstall removes stored extension data).
+Delete clips, clear history/archive, disable or uninstall the extension (uninstall removes stored extension data).
 
 ## Children / Limited Use
 

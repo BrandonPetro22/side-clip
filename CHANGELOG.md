@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.6.2 — Automatic copy capture fix, Send to, home-screen QR
+
+### Fixed
+- **Copies not showing up automatically.** Root cause: Chrome only adds Side Clip's page script to pages loaded *after* Side Clip is installed or updated. Every tab already open at that moment (including after each auto-update) had no working listener, so Ctrl+C there saved nothing until the tab was reloaded, and the old load guard (`__sideClipLoaded`) also blocked the side panel from re-adding the script to those tabs. Now:
+  - The newest content script always takes over from an old/disconnected copy instead of bailing out.
+  - When the side panel opens or you switch tabs, it checks whether the current tab is listening, re-adds the script when Chrome allows it, and otherwise shows a one-click **Reload tab** notice.
+  - A disconnected script shuts itself down instead of silently failing.
+- **Site "Copy" buttons** (which use `navigator.clipboard.writeText` and never fire a copy event) are now captured, via a small page-world helper (`clipboard-hook.js`). Only accepted right after a user click/keypress, and still passes the card-number / seed-phrase filter.
+- Sites that rewrite copied text (`clipboardData.setData`) now save the text that actually went to the clipboard.
+- Copy listeners moved to `window` capture phase so page handlers can't swallow the event first; frames like `about:blank`/`srcdoc` editors are covered (`match_origin_as_fallback`).
+
+### Changed
+- **Removed "From clipboard"** (import copied text) button and the optional `clipboardRead` permission.
+- **Send to** button replaces it in the toolbar (sends the newest or clicked clip) and replaces **Share** on each clip; the full send sheet is kept.
+- Each clip has a row of always-visible quick icons: Copy, Email, Gmail, PDF, QR, X, WhatsApp, Search.
+- **Scan to your phone** QR code is always visible at the top of the panel for the newest clip, updates live as new clips arrive, and switches to any clip you click.
+- Version **3.6.2**; manifest description updated.
+
+### Permissions
+- Removed: optional `clipboardRead`.
+- No new permissions and no new `host_permissions`. (The existing `<all_urls>` content-script match is unchanged.)
+
 ## 3.6.1 — Region snip (text + local image)
 
 ### Added

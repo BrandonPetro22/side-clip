@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Side Clip — Clipboard History & HTML to PDF",
-  "version": "3.6.1",
-  "description": "Clipboard history in a side panel. Saves selections, copies, and optional region snips; searches them, pastes them back, and turns clips into a PDF.",
+  "version": "3.6.2",
+  "description": "Clipboard history in a side panel: saves copies, selections & region snips; search, paste back, send, or save clips as PDF.",
   "permissions": [
     "storage",
     "scripting",
@@ -10,9 +10,6 @@
     "contextMenus",
     "sidePanel",
     "alarms"
-  ],
-  "optional_permissions": [
-    "clipboardRead"
   ],
   "background": {
     "service_worker": "background.js"
@@ -44,7 +41,20 @@
         "content.js"
       ],
       "run_at": "document_idle",
-      "all_frames": true
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "clipboard-hook.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "world": "MAIN"
     }
   ],
   "commands": {

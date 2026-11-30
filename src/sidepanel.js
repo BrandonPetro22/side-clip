@@ -160,16 +160,13 @@ function wireUp() {
     armRegionSnipFromPanel();
   });
 
-  document.getElementById("fromClipboard").addEventListener("click", function () {
-    // clipboardRead is optional: only ask for it the moment the user
-    // actually presses the button, and never at install time.
-    chrome.permissions.contains({ permissions: ["clipboardRead"] }, function (has) {
-      if (has) return grabClipboard(false);
-      chrome.permissions.request({ permissions: ["clipboardRead"] }, function (granted) {
-        if (granted) grabClipboard(false);
-        else setStatus("No problem — copies you make on a page are still saved automatically.");
-      });
-    });
+  document.getElementById("sendTo").addEventListener("click", function () {
+    var clip = currentClip();
+    if (!clip) {
+      setStatus("Nothing to send yet. Copy something on a page first.");
+      return;
+    }
+    openShare(clip);
   });
 
   document.getElementById("clearAll").addEventListener("click", function () {
@@ -223,7 +220,62 @@ function refreshActiveTab() {
     activeTab = tabs && tabs[0] ? tabs[0] : null;
     setStatus("");
     pageNote();
+    checkCapture();
   });
+}
+
+/* ---------- is auto-capture running on this tab? ---------- */
+
+// Chrome only adds Side Clip's page script to pages loaded after Side Clip was
+// installed or updated. A tab that was already open has no (or a disconnected)
+// script, so copies there can't be caught. Check the active tab; if it isn't
+// listening, try to start it (works when Chrome gave us access to this tab,
+// e.g. the panel was opened from the toolbar icon); otherwise offer a reload.
+var captureCheckSeq = 0;
+function isSystemUrl(url) {
+  return /^(chrome|edge|about|chrome-extension|devtools|view-source|chrome-search):/i.test(url || "") ||
+    String(url || "").indexOf("chromewebstore.google.com") !== -1;
+}
+
+function checkCapture() {
+  var tab = activeTab;
+  hideReloadNote();
+  if (!tab || !tab.id || isSystemUrl(tab.url)) return;
+  if (tab.status && tab.status !== "complete") return;
+  var seq = ++captureCheckSeq;
+  send(tab.id, { type: "CM_PING" }, function (r) {
+    if (seq !== captureCheckSeq) return;
+    if (r && r.ok) return;
+    var target = { tabId: tab.id, allFrames: true };
+    chrome.scripting.executeScript({ target: target, files: ["clipboard-hook.js"], world: "MAIN" }, function () {
+      void chrome.runtime.lastError;
+      chrome.scripting.executeScript({ target: target, files: ["content.js"] }, function () {
+        void chrome.runtime.lastError;
+        send(tab.id, { type: "CM_PING" }, function (r2) {
+          if (seq !== captureCheckSeq) return;
+          if (!r2 || !r2.ok) showReloadNote(tab);
+        });
+      });
+    });
+  });
+}
+
+function showReloadNote(tab) {
+  var el = document.getElementById("reloadNote");
+  if (!el) return;
+  el.classList.remove("hidden");
+  var b = document.getElementById("reloadTab");
+  b.onclick = function () {
+    chrome.tabs.reload(tab.id, function () {
+      hideReloadNote();
+      toastOk("Reloaded. Copies on this page now save automatically.");
+    });
+  };
+}
+
+function hideReloadNote() {
+  var el = document.getElementById("reloadNote");
+  if (el) el.classList.add("hidden");
 }
 
 function init() {
@@ -240,9 +292,7 @@ function init() {
       updateTabs();
       render();
       pageNote();
-      chrome.permissions.contains({ permissions: ["clipboardRead"] }, function (has) {
-        if (has) grabClipboard(true);
-      });
+      checkCapture();
       chrome.runtime.sendMessage({ type: "CM_PURGE" }, function () {});
     });
   });
@@ -271,44 +321,6 @@ function pageNote() {
     setStatus("This is a browser system page. Auto-capture and Paste only work on normal websites.");
   }
 }
-
-/* ---------- reading the real clipboard ---------- */
-
-function readClipboard() {
-  return new Promise(function (resolve) {
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      navigator.clipboard.readText().then(
-        function (t) {
-          if (t && t.trim()) resolve(t);
-          else resolve(fallbackRead());
-        },
-        function () {
-          resolve(fallbackRead());
-        }
-      );
-    } else {
-      resolve(fallbackRead());
-    }
-  });
-}
-
-function fallbackRead() {
-  // Old-school method: paste into a hidden box.
-  try {
-    var ta = document.createElement("textarea");
-    ta.style.position = "fixed";
-    ta.style.left = "-9999px";
-    document.body.appendChild(ta);
-    ta.focus();
-    document.execCommand("paste");
-    var val = ta.value;
-    document.body.removeChild(ta);
-    return val;
-  } catch (e) {
-    return "";
-  }
-}
-
 
 function saveSelectionFromPage() {
   if (!activeTab) {
@@ -357,27 +369,6 @@ function saveSelectionFromPage() {
     } else {
       handleSelection(res);
     }
-  });
-}
-
-function grabClipboard(quiet) {
-  readClipboard().then(function (raw) {
-    var text = String(raw || "").trim();
-    if (!text) {
-      if (!quiet) setStatus("Clipboard looks empty. Copy something, then try From clipboard.");
-      return;
-    }
-    if (clips.length && clips[0].text === text) {
-      if (!quiet) setStatus("That one's already at the top.");
-      return;
-    }
-    chrome.runtime.sendMessage({ type: "CM_SAVE_CLIP", text: text }, function () {
-      chrome.storage.local.get("clips", function (store) {
-        clips = store.clips || clips;
-        render();
-        if (!quiet) setStatus("Saved.");
-      });
-    });
   });
 }
 
@@ -441,6 +432,7 @@ function render() {
 }
 
 function renderClips() {
+  renderNowCard();
   var q = searchEl.value.trim().toLowerCase();
   var shown = clips
     .filter(function (c) {
@@ -456,7 +448,7 @@ function renderClips() {
     listEl.appendChild(emptyMsg(
       clips.length
         ? "Nothing matches that filter."
-        : "Nothing saved yet. Save selection, Region snip, copy normally, or From clipboard."
+        : "Nothing saved yet. Copy or cut text on any website and it shows up here, or use Save selection / Region snip."
     ));
     return;
   }
@@ -468,6 +460,7 @@ function renderClips() {
 }
 
 function renderArchive() {
+  renderNowCard();
   var q = searchEl.value.trim().toLowerCase();
   var shown = archive.filter(function (c) {
     return !q || c.text.toLowerCase().indexOf(q) !== -1;
@@ -560,26 +553,26 @@ function card(clip, isArchived) {
 
   if (isArchived) {
     actions.appendChild(btn("Restore", function () { restore(clip); }));
-    actions.appendChild(btn("Copy", function () { copyOut(clip.text); }));
-    if (kind.canPdf) actions.appendChild(accentBtn("PDF", function () { openPdf(clip); }));
-    actions.appendChild(btn("Share", function () { openShare(clip); }));
-    actions.appendChild(btn("Search", function () { doSearch(clip.text); }));
+    actions.appendChild(sendBtn(clip));
     var adel = btn("Delete", function () { removeArchived(clip); });
     adel.className = "danger";
     actions.appendChild(adel);
   } else {
     actions.appendChild(btn("Paste", function () { doPaste(clip.text); }));
-    actions.appendChild(btn("Copy", function () { copyOut(clip.text); }));
-    if (kind.canPdf) actions.appendChild(accentBtn("PDF", function () { openPdf(clip); }));
-    actions.appendChild(btn("Share", function () { openShare(clip); }));
-    actions.appendChild(btn("Search", function () { doSearch(clip.text); }));
+    actions.appendChild(sendBtn(clip));
     actions.appendChild(btn(clip.pinned ? "Unpin" : "Pin", function () { togglePin(clip); }));
     var del = btn("Delete", function () { remove(clip); });
     del.className = "danger";
     actions.appendChild(del);
+    if (isSelected(clip)) li.className += " selected";
+    li.addEventListener("click", function (e) {
+      if (e.target.closest("button")) return;
+      selectClip(clip);
+    });
   }
 
   li.appendChild(actions);
+  li.appendChild(quickRow(clip, kind, isArchived));
   return li;
 }
 
@@ -787,7 +780,7 @@ function openShare(clip) {
   preview.textContent = clip.text.length > 220 ? clip.text.slice(0, 220) + "…" : clip.text;
 
   buildTargets(clip, kind);
-  drawQr(kind.url || clip.text);
+  drawQr(kind.url || clip.text, document.getElementById("qr"), document.getElementById("qrNote"));
 
   document.getElementById("shareMsg").textContent = "";
   wrap.classList.remove("hidden");
@@ -844,18 +837,12 @@ function buildTargets(clip, kind) {
   var subject = (clip.text.split("\n")[0] || "Shared with Side Clip").slice(0, 70);
 
   /* --- send --- */
-  send.appendChild(tile("Email app", "Outlook, Mail, Thunderbird", function () {
-    openTab("mailto:?subject=" + enc(subject) + "&body=" + enc(body));
-  }));
-  send.appendChild(tile("Gmail", "in the browser", function () {
-    openTab("https://mail.google.com/mail/?view=cm&fs=1&su=" + enc(subject) + "&body=" + enc(body));
-  }));
+  send.appendChild(tile("Email app", "Outlook, Mail, Thunderbird", function () { sendEmail(clip); }));
+  send.appendChild(tile("Gmail", "in the browser", function () { sendGmail(clip); }));
   send.appendChild(tile("Outlook web", "office.com", function () {
     openTab("https://outlook.office.com/mail/deeplink/compose?subject=" + enc(subject) + "&body=" + enc(body));
   }));
-  send.appendChild(tile("WhatsApp", "web.whatsapp.com", function () {
-    openTab("https://web.whatsapp.com/send?text=" + enc(body));
-  }));
+  send.appendChild(tile("WhatsApp", "web.whatsapp.com", function () { sendWhatsApp(clip); }));
   send.appendChild(tile("Telegram", "share sheet", function () {
     openTab("https://t.me/share/url?url=" + enc(url || body) + "&text=" + enc(url ? subject : ""));
   }));
@@ -875,10 +862,7 @@ function buildTargets(clip, kind) {
   }));
 
   /* --- post --- */
-  post.appendChild(tile("X / Twitter", "new post", function () {
-    openTab("https://twitter.com/intent/tweet?text=" + enc(url ? subject : body.slice(0, 240)) +
-      (url ? "&url=" + enc(url) : ""));
-  }));
+  post.appendChild(tile("X / Twitter", "new post", function () { sendX(clip); }));
   post.appendChild(tile("Facebook", "needs a link", function () {
     if (!url) return shareMsg("Facebook only takes links. This clip doesn't have one.");
     openTab("https://www.facebook.com/sharer/sharer.php?u=" + enc(url));
@@ -990,9 +974,7 @@ function nativeShare() {
 
 /* ---------- QR code ---------- */
 
-function drawQr(value) {
-  var canvas = document.getElementById("qr");
-  var note = document.getElementById("qrNote");
+function drawQr(value, canvas, note) {
   var ctx = canvas.getContext("2d");
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1073,3 +1055,141 @@ document.addEventListener("DOMContentLoaded", function () {
     if (e.key === "Escape") closeShare();
   });
 });
+
+/* ================================================================
+   3.6.2: Send-to everywhere, quick icons, and the home-screen QR
+   ================================================================ */
+
+var selectedKey = null; // which clip the home QR + toolbar "Send to" use
+var lastTopKey = null;
+
+function clipKey(c) {
+  return c ? c.time + "|" + c.text.slice(0, 64) : "";
+}
+
+function newestClip() {
+  var best = null;
+  clips.forEach(function (c) {
+    if (!best || c.time > best.time) best = c;
+  });
+  return best;
+}
+
+function currentClip() {
+  if (selectedKey) {
+    for (var i = 0; i < clips.length; i++) {
+      if (clipKey(clips[i]) === selectedKey) return clips[i];
+    }
+    selectedKey = null;
+  }
+  return newestClip();
+}
+
+function isSelected(clip) {
+  var c = currentClip();
+  return !!c && clipKey(c) === clipKey(clip);
+}
+
+function selectClip(clip) {
+  selectedKey = clipKey(clip);
+  render();
+}
+
+function subjectOf(clip) {
+  return (clip.text.split("\n")[0] || "Shared with Side Clip").slice(0, 70);
+}
+
+function sendEmail(clip) {
+  openTab("mailto:?subject=" + enc(subjectOf(clip)) + "&body=" + enc(clip.text));
+}
+function sendGmail(clip) {
+  openTab("https://mail.google.com/mail/?view=cm&fs=1&su=" + enc(subjectOf(clip)) + "&body=" + enc(clip.text));
+}
+function sendWhatsApp(clip) {
+  openTab("https://web.whatsapp.com/send?text=" + enc(clip.text));
+}
+function sendX(clip) {
+  var url = kindOf(clip).url;
+  openTab("https://twitter.com/intent/tweet?text=" + enc(url ? subjectOf(clip) : clip.text.slice(0, 240)) +
+    (url ? "&url=" + enc(url) : ""));
+}
+
+function sendBtn(clip) {
+  var b = btn("Send to", function () { openShare(clip); });
+  b.className = "send";
+  b.title = "All the ways to send or save this clip";
+  return b;
+}
+
+var ICONS = {
+  copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+  mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  gmail: '<svg viewBox="0 0 24 24"><path d="M3 19V7l9 6 9-6v12" /><path d="M3 7l9 6 9-6" /></svg>',
+  qr: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>',
+  wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1.2-1.2 2 1-.5 1.7c-3.5.3-8-4.2-7.7-7.7L10.2 7l1 2z"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>'
+};
+
+function iconBtn(cls, html, title, fn) {
+  var b = document.createElement("button");
+  b.className = "qi " + cls;
+  b.innerHTML = html;
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  b.addEventListener("click", function (e) {
+    e.stopPropagation();
+    fn();
+  });
+  return b;
+}
+
+function quickRow(clip, kind, isArchived) {
+  var row = document.createElement("div");
+  row.className = "quick";
+  row.appendChild(iconBtn("copy", ICONS.copy, "Copy", function () { copyOut(clip.text); }));
+  row.appendChild(iconBtn("mail", ICONS.mail, "Email app", function () { sendEmail(clip); }));
+  row.appendChild(iconBtn("gmail", ICONS.gmail, "Gmail", function () { sendGmail(clip); }));
+  row.appendChild(iconBtn("pdf", "PDF", "Save as PDF", function () { openPdf(clip); }));
+  row.appendChild(iconBtn("qr", ICONS.qr, "Show QR code for your phone", function () {
+    if (isArchived) {
+      openShare(clip);
+      var q = document.getElementById("qr");
+      if (q) q.scrollIntoView({ block: "center" });
+      return;
+    }
+    selectClip(clip);
+    var nc = document.getElementById("nowCard");
+    if (nc) nc.scrollIntoView({ block: "nearest" });
+    toastOk("QR code at the top is now for this clip.");
+  }));
+  row.appendChild(iconBtn("x", "\ud835\udd4f", "Post on X", function () { sendX(clip); }));
+  row.appendChild(iconBtn("wa", ICONS.wa, "WhatsApp", function () { sendWhatsApp(clip); }));
+  row.appendChild(iconBtn("search", ICONS.search, "Search with my engine", function () { doSearch(clip.text); }));
+  return row;
+}
+
+function renderNowCard() {
+  var card = document.getElementById("nowCard");
+  if (!card) return;
+  // A brand-new clip at the top (e.g. just copied on a page) takes over the QR.
+  var top = newestClip();
+  var topKey = clipKey(top);
+  if (topKey !== lastTopKey) {
+    if (lastTopKey !== null) selectedKey = null;
+    lastTopKey = topKey;
+  }
+  var clip = currentClip();
+  if (!clip || view !== "clips") {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  var kind = kindOf(clip);
+  document.getElementById("nowWhich").textContent =
+    clipKey(clip) === topKey ? "newest clip" : "selected clip";
+  var t = clip.text.replace(/\s+/g, " ").trim();
+  document.getElementById("nowText").textContent = t.length > 90 ? t.slice(0, 90) + "…" : t;
+  drawQr(kind.url || clip.text, document.getElementById("homeQr"), document.getElementById("nowNote"));
+  var note = document.getElementById("nowNote");
+  if (note.textContent === "Point your phone camera at this.") note.textContent = "Point your phone camera at it. Click any clip to switch.";
+}

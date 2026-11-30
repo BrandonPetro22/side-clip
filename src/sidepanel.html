@@ -45,19 +45,33 @@
       <input id="search" placeholder="Filter clips…" />
       <button id="saveSelection" class="primary" title="Save the current page selection">Save selection</button>
       <button id="regionSnip" class="secondary" title="Arm a one-shot region snip on the page">Region snip</button>
-      <button id="fromClipboard" class="secondary" title="Import text from the system clipboard">From clipboard</button>
+      <button id="sendTo" class="send" title="Send the selected (or newest) clip: email, Gmail, WhatsApp, X, PDF, QR and more">Send to</button>
       <button id="clearAll" class="danger">Clear</button>
+    </div>
+
+    <div id="nowCard" class="nowCard hidden" title="Scan with your phone camera">
+      <canvas id="homeQr" width="176" height="176"></canvas>
+      <div class="nowInfo">
+        <div class="nowLabel"><span>&#9638;</span> Scan to your phone · <span id="nowWhich">newest clip</span></div>
+        <div id="nowText" class="nowText"></div>
+        <div id="nowNote" class="nowNote"></div>
+      </div>
+    </div>
+
+    <div id="reloadNote" class="reloadNote hidden">
+      <span>This tab was open before Side Clip started, so copies here aren't caught yet.</span>
+      <button id="reloadTab" class="primary">Reload tab</button>
     </div>
 
     <div id="status" class="hint"></div>
     <ul id="list"></ul>
-    <div class="version">Side Clip 3.6.1 · everything stays on this device</div>
+    <div class="version">Side Clip 3.6.2 · everything stays on this device</div>
 
     <!-- share sheet -->
     <div id="shareWrap" class="sheetWrap hidden">
       <div class="sheet">
         <div class="sheetHead">
-          <div class="sheetTitle">Share this <span id="shareKind">clip</span></div>
+          <div class="sheetTitle">Send this <span id="shareKind">clip</span></div>
           <button id="shareClose" class="icon" title="Close">&#10005;</button>
         </div>
 

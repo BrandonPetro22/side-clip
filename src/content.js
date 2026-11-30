@@ -4,8 +4,43 @@
 // Job 3: optional region snip — ONLY when armed (context menu / side panel) or Alt+drag.
 
 (function () {
-  if (window.__sideClipLoaded) return;
+  // Content scripts of every Side Clip version share one isolated world per tab.
+  // When the extension is installed or updated, the copy of this script that was
+  // already running in open tabs is cut off from the extension ("orphaned"),
+  // and the new copy gets injected next to it. Old builds bailed out here when
+  // they saw the old flag, so tabs that were open across an install/update never
+  // captured copies again until reloaded. Now the newest copy always takes over:
+  // it shuts the previous copy down and installs its own listeners.
+  if (typeof window.__sideClipTeardown === "function") {
+    try { window.__sideClipTeardown(); } catch (e) {}
+  }
   window.__sideClipLoaded = true;
+
+  var alive = true;
+  var registered = [];
+  function on(target, type, fn, opts) {
+    target.addEventListener(type, fn, opts);
+    registered.push([target, type, fn, opts]);
+  }
+  function teardown() {
+    if (!alive) return;
+    alive = false;
+    registered.forEach(function (r) {
+      try { r[0].removeEventListener(r[1], r[2], r[3]); } catch (e) {}
+    });
+    registered = [];
+    try { chrome.runtime.onMessage.removeListener(onRuntimeMessage); } catch (e) {}
+    if (window.__sideClipTeardown === teardown) window.__sideClipTeardown = null;
+  }
+  window.__sideClipTeardown = teardown;
+
+  function contextOk() {
+    try {
+      return !!(chrome.runtime && chrome.runtime.id);
+    } catch (e) {
+      return false;
+    }
+  }
 
   let lastEditable = null;
 
@@ -18,7 +53,8 @@
     );
   }
 
-  document.addEventListener(
+  on(
+    document,
     "focusin",
     function (e) {
       if (isEditable(e.target)) lastEditable = e.target;
@@ -58,24 +94,87 @@
     }
   }
 
-  function onCopy() {
+  /* ---------- automatic copy / cut capture ---------- */
+
+  // One pending capture per copy/cut. The capture-phase listener grabs the
+  // selection before the page can change it; a later bubble-phase listener
+  // picks up text the page itself put on the clipboard (sites that override
+  // copy with clipboardData.setData). The clip is sent once, a tick later.
+  var pending = null;
+
+  function sendClip(text, html) {
+    text = String(text || "").trim();
+    if (!text) return;
+    if (!contextOk()) {
+      teardown();
+      return;
+    }
+    try {
+      chrome.runtime.sendMessage(
+        { type: "CM_SAVE_CLIP", text: text, html: html || "" },
+        function () {
+          void chrome.runtime.lastError;
+        }
+      );
+    } catch (err) {
+      teardown();
+    }
+  }
+
+  function onCopyCapture(e) {
+    if (!alive) return;
     var text = currentSelection().trim();
     var html = currentHtml();
+    var job = { text: text, html: html, overrideText: "" };
+    pending = job;
     setTimeout(function () {
-      if (!text) text = currentSelection().trim();
-      if (!text) return;
-      try {
-        chrome.runtime.sendMessage({
-          type: "CM_SAVE_CLIP",
-          text: text,
-          html: html
-        });
-      } catch (err) {}
+      if (pending === job) pending = null;
+      var finalText = job.overrideText || job.text;
+      var finalHtml = job.overrideText ? "" : job.html;
+      if (!finalText) finalText = currentSelection().trim();
+      sendClip(finalText, finalHtml);
     }, 10);
   }
 
-  document.addEventListener("copy", onCopy, true);
-  document.addEventListener("cut", onCopy, true);
+  function onCopyBubble(e) {
+    if (!alive || !pending) return;
+    try {
+      if (e.defaultPrevented && e.clipboardData) {
+        var t = e.clipboardData.getData("text/plain");
+        if (t && t.trim()) pending.overrideText = t.trim();
+      }
+    } catch (err) {}
+  }
+
+  on(window, "copy", onCopyCapture, true);
+  on(window, "cut", onCopyCapture, true);
+  on(window, "copy", onCopyBubble, false);
+  on(window, "cut", onCopyBubble, false);
+
+  // Site "Copy" buttons (navigator.clipboard.writeText) never fire a copy
+  // event. clipboard-hook.js (page world) reports those writes here. Only
+  // accepted while the user has just clicked/typed (transient user
+  // activation), so a page can't silently stuff clips into the history.
+  var lastHookText = "";
+  var lastHookAt = 0;
+  on(document, "__sideclip_clipboard_write", function (e) {
+    if (!alive) return;
+    var ua = navigator.userActivation;
+    if (ua && !ua.isActive) return;
+    var t = "";
+    try {
+      t = String((e && e.detail) || "");
+    } catch (err) {
+      return;
+    }
+    t = t.trim();
+    if (!t || t.length > 200000) return;
+    var now = Date.now();
+    if (t === lastHookText && now - lastHookAt < 1500) return;
+    lastHookText = t;
+    lastHookAt = now;
+    sendClip(t, "");
+  }, true);
 
   function insert(el, text) {
     el.focus();
@@ -550,7 +649,8 @@
 
   /* Alt+drag only: never arms on plain click-hold. No preventDefault until drag. */
   if (isTopFrame()) {
-    document.addEventListener(
+    on(
+      document,
       "mousedown",
       function (e) {
         if (snipArmed || snipBusy) return;
@@ -561,7 +661,8 @@
       true
     );
 
-    document.addEventListener(
+    on(
+      document,
       "mousemove",
       function (e) {
         if (!altTrack || snipArmed || snipBusy) return;
@@ -582,7 +683,8 @@
       true
     );
 
-    document.addEventListener(
+    on(
+      document,
       "mouseup",
       function () {
         altTrack = null;
@@ -591,8 +693,9 @@
     );
   }
 
-  chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
-    if (!msg) return;
+  chrome.runtime.onMessage.addListener(onRuntimeMessage);
+  function onRuntimeMessage(msg, sender, sendResponse) {
+    if (!alive || !msg) return;
 
     if (msg.type === "CM_PING") {
       sendResponse({ ok: true });
@@ -633,5 +736,5 @@
       }
       return true;
     }
-  });
+  }
 })();
