@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Side Clip — Save as PDF</title>
+    <link rel="stylesheet" href="render.css" />
+  </head>
+  <body>
+    <div id="bar" class="bar">
+      <img src="icons/icon32.png" alt="" />
+      <div class="barTitle">Side Clip · Save as PDF</div>
+      <label class="chk" id="srcWrap" hidden><input type="checkbox" id="assrc" /> Render the code as a page</label>
+      <label class="chk"><input type="checkbox" id="imgs" /> Load pictures from the web</label>
+      <button id="print" class="primary">Save as PDF</button>
+      <button id="close">Close</button>
+      <div class="tip">In the print box, set <b>Destination</b> to <b>Save as PDF</b>.</div>
+    </div>
+
+    <div id="paper" class="paper">
+      <div id="content"></div>
+    </div>
+
+    <script src="render.js"></script>
+  </body>
+</html>

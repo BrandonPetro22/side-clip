@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Side Clip — Privacy Policy</title>
+<meta name="description" content="Privacy policy for the Side Clip Chrome extension. Local-only clipboard and selection history."/>
+<style>
+  :root { color-scheme: dark; --bg:#0b0b0c; --card:#141416; --text:#ececec; --muted:#9a9a9f; --green:#39ff14; --line:#2a2a2e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 1.75rem; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 0.6rem; color: var(--green); }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); font-size: 0.92rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 18px 0; }
+  ul { padding-left: 1.2rem; }
+  a { color: var(--green); }
+  code { font-size: 0.9em; background: #1c1c20; padding: 0.1em 0.35em; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Side Clip — Privacy Policy</h1>
+  <p class="muted">Effective / last updated: September 19, 2026 · Applies to Side Clip browser extension version 3.6.1 and later. Side Clip was previously published as CopyBuddy; the name changed and data handling stays local-first as described here.</p>
+
+  <div class="card">
+    <strong>Short version</strong>
+    <p style="margin:0.5rem 0 0">Side Clip stores clipboard and selection history <strong>on your own computer</strong>, inside your browser. There is <strong>no Side Clip account</strong>, <strong>no Side Clip server</strong>, and <strong>no analytics</strong>. Clip text and optional region-snip images stay in <code>chrome.storage.local</code> on this device unless <strong>you</strong> choose to paste, share, search, export, or download them.</p>
+  </div>
+
+  <h2>Who runs this extension</h2>
+  <p>Side Clip is published by Brandon Petrykowski (Michigan, United States). Privacy questions and data requests: <a href="mailto:bpetrykowski@outlook.com">bpetrykowski@outlook.com</a>.</p>
+  <p>Because nothing is stored on a Side Clip server, the developer cannot look up, recover, or hand over your clipboard history.</p>
+
+  <h2>What the extension stores (on this device only)</h2>
+  <p>In <code>chrome.storage.local</code>:</p>
+  <ul>
+    <li>Text from copy/cut on normal web pages while the extension is enabled.</li>
+    <li>Text you save with <strong>Save selection</strong>, or the right-click <strong>Save selection to Side Clip</strong> item.</li>
+    <li>Text imported with <strong>From clipboard</strong> (only if you grant optional clipboard permission when asked).</li>
+    <li>Optional HTML formatting for clips (if you keep formatting enabled), capped in size, for PDF/export.</li>
+    <li>Pins, archive entries, and settings (search engine preference, filters, etc.).</li>
+    <li><strong>Region snips:</strong> when you explicitly use <strong>Snip region to Side Clip</strong>, the side panel <strong>Region snip</strong> button, or <strong>Alt+drag</strong>, Side Clip may store (a) best-effort text from that region and (b) <strong>a local image (compressed JPEG data URL) of the page area you outlined</strong>. Images are size-capped. They are <strong>not</strong> uploaded to any Side Clip backend (there is none). Deleting a clip removes its image. Archive overflow may drop image payloads to protect storage quota.</li>
+  </ul>
+
+  <h2>What we do not do</h2>
+  <ul>
+    <li>No continuous screen recording.</li>
+    <li>No desktop-wide capture.</li>
+    <li>No capture of regions you did not outline.</li>
+    <li>No Side Clip servers receiving your clips or snip images.</li>
+    <li>No selling or renting your data.</li>
+    <li>No third-party analytics SDKs in the extension.</li>
+  </ul>
+
+  <h2>When data leaves your machine</h2>
+  <p>Only when <strong>you</strong> act:</p>
+  <ul>
+    <li><strong>Search</strong> — opens your chosen search engine with that clip text in the URL.</li>
+    <li><strong>Share</strong> — opens a service you pick, or your OS share sheet, with the clip you chose.</li>
+    <li><strong>Export / PDF / download</strong> — files you save go to your Downloads (or print dialog) via the browser.</li>
+  </ul>
+  <p>Those destinations then handle data under their own policies. Side Clip receives nothing back.</p>
+
+  <h2>Permissions (why)</h2>
+  <ul>
+    <li><strong>storage</strong> — local history and settings.</li>
+    <li><strong>sidePanel</strong> — the Side Clip UI.</li>
+    <li><strong>contextMenus</strong> — Save selection / Search selection / Snip region.</li>
+    <li><strong>scripting</strong> — inject helpers on the active tab when needed for selection, paste, or snip.</li>
+    <li><strong>activeTab</strong> — user-gesture access so a region snip can capture the <strong>visible tab</strong> you armed, then crop to your outline. Not background screenshots.</li>
+    <li><strong>alarms</strong> — purge expired archive items.</li>
+    <li><strong>clipboardRead (optional)</strong> — only when you press <strong>From clipboard</strong>.</li>
+    <li>A content script on web pages — to notice copy/cut, help paste, and run the <strong>armed</strong> snip overlay. It does not phone home.</li>
+  </ul>
+
+  <h2>Your controls</h2>
+  <p>Delete clips, clear history/archive, decline optional clipboard permission, disable or uninstall the extension (uninstall removes stored extension data).</p>
+
+  <h2>Children / Limited Use</h2>
+  <p>General-purpose utility. Use of browser data is limited to providing this single on-device clipboard/selection companion. No advertising use, no sale of personal data.</p>
+
+  <h2>Changes</h2>
+  <p>If a future version changes storage or starts network calls to a Side Clip service, this policy and the Chrome Web Store privacy disclosures will be updated <strong>before</strong> that version is published.</p>
+
+  <h2>Contact</h2>
+  <p>Brandon Petrykowski · Michigan, United States · <a href="mailto:bpetrykowski@outlook.com">bpetrykowski@outlook.com</a></p>
+</main>
+</body>
+</html>
